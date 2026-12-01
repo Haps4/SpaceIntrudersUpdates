@@ -1,0 +1,15 @@
+# Nur das Nötigste in den Build-Kontext
+.git
+.gradle
+.idea
+.kotlin
+.vscode
+build
+out
+**/*.db
+*.iml
+HELP.md
+README.md
+Dockerfile
+docker-compose.yml
+.env

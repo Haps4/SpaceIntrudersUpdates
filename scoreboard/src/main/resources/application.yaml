@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: scoreboard
+  datasource:
+    url: jdbc:sqlite:${SCOREBOARD_DB_PATH:scoreboard.db}
+    driver-class-name: org.sqlite.JDBC
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+server:
+  port: ${PORT:8080}
+
+scoreboard:
+  # Key für POST /v1/newScore (Header X-API-Key). Ohne Key werden alle POSTs abgelehnt.
+  api-key: ${SCOREBOARD_API_KEY:}
