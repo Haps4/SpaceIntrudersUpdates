@@ -1,0 +1,17 @@
+services:
+  scoreboard:
+    build: .
+    image: space-intruders/scoreboard:latest
+    container_name: scoreboard
+    restart: unless-stopped
+    ports:
+      - "${SCOREBOARD_PORT:-8080}:8080"
+    environment:
+      SCOREBOARD_DB_PATH: /data/scoreboard.db
+      # Pflicht: in .env setzen (siehe .env.example)
+      SCOREBOARD_API_KEY: ${SCOREBOARD_API_KEY:?SCOREBOARD_API_KEY muss gesetzt sein}
+    volumes:
+      - scoreboard-data:/data
+
+volumes:
+  scoreboard-data:
