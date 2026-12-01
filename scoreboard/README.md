@@ -75,6 +75,22 @@ Danach ist die App unter http://localhost:8080 erreichbar.
 - **Image:** Der Build läuft in zwei Stufen. Gebaut wird mit `eclipse-temurin:25-jdk`, ausgeführt mit `eclipse-temurin:25-jre` als Nicht-Root-User `app`. Der erste Build dauert einige Minuten, weil Gradle und die Abhängigkeiten heruntergeladen werden. Danach sind sie gecacht.
 - **Backup:** `docker cp scoreboard:/data/scoreboard.db ./backup.db`
 
+### Fertiges Image aus der GitHub Container Registry
+
+Der Workflow `.github/workflows/scoreboard-docker.yml` testet und baut das Image und legt es unter `ghcr.io/haps4/space-intruders-scoreboard` ab:
+
+| Auslöser                                  | Tags                          |
+|-------------------------------------------|-------------------------------|
+| Push auf `version.1.2` (Änderung in `scoreboard/`) | `latest`, `sha-<kurz>`  |
+| Git-Tag `scoreboard-v1.2.3`               | `1.2.3`, `1.2`, `sha-<kurz>`  |
+| Pull Request                              | nur bauen, kein Push          |
+| Manuell (*Actions → Run workflow*)        | `sha-<kurz>` (+ `latest` auf `version.1.2`) |
+
+```bash
+docker pull ghcr.io/haps4/space-intruders-scoreboard:latest
+```
+Um das Image in `docker-compose.yml` zu nutzen statt lokal zu bauen, `build: .` entfernen und `image:` auf die obige Adresse setzen.
+
 ## Konfiguration
 
 Die Konfiguration steht in `src/main/resources/application.yaml`. Diese Werte lassen sich über Umgebungsvariablen überschreiben:
