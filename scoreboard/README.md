@@ -96,7 +96,7 @@ $env:PORT = "9090"; .\gradlew.bat bootRun
 |---------|----------------------------------|------|--------------|
 | `GET`   | `/v1/scores`                     | –    | Die 10 besten Scores mit Rang |
 | `GET`   | `/v1/scores/search?username=...` | –    | Bis zu 20 Scores, deren Username den Suchbegriff enthält (Groß-/Kleinschreibung egal), mit Rang in der Gesamtwertung. `400` bei leerem Suchbegriff oder mehr als 32 Zeichen |
-| `POST`  | `/v1/newScore`                   | `{"username": "...", "score": 123}` | Neuen Score speichern. **Braucht den Header `X-API-Key`.** Antwort `201` mit dem gespeicherten Eintrag, `401` bei fehlendem/falschem Key, `400` bei leerem/zu langem Namen (> 32 Zeichen) oder negativem Score |
+| `POST`  | `/v1/newScore`                   | `{"username": "...", "score": 123}` | Score speichern. Pro Username gibt es genau einen Eintrag: Existiert der Name schon, wird sein Score überschrieben. **Braucht den Header `X-API-Key`.** Antwort `201` mit dem gespeicherten Eintrag, `401` bei fehlendem/falschem Key, `400` bei leerem/zu langem Namen (> 32 Zeichen) oder negativem Score |
 
 Die beiden `GET`-Endpunkte liefern Einträge der Form `{"rank": 4, "username": "Astro", "score": 9100}`.
 Gleiche Punktzahl ergibt den gleichen Rang, danach wird übersprungen (1, 2, 3, 4, 4, 6 …).

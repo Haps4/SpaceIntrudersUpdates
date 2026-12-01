@@ -1,6 +1,7 @@
 package spaceIntruders.api.scoreboard.service
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import spaceIntruders.api.scoreboard.repository.ScoreRepository
 import spaceIntruders.api.scoreboard.service.model.RankedScore
 import spaceIntruders.api.scoreboard.service.model.Score
@@ -21,7 +22,10 @@ class ScoreService(private val scoreRepository: ScoreRepository) {
         scoreRepository.findTop20ByUsernameContainingIgnoreCaseOrderByScoreDescIdAsc(query)
             .map { RankedScore(scoreRepository.countByScoreGreaterThan(it.score) + 1, it.username, it.score) }
 
+    @Transactional
     fun addScore(username: String, score: Int): Score {
-        return scoreRepository.save(Score(username = username, score = score))
+        scoreRepository.upsert(username, score)
+        return scoreRepository.findByUsername(username)
+            ?: error("Score für '$username' nach dem Speichern nicht gefunden")
     }
 }

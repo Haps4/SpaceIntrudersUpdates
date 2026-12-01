@@ -33,3 +33,19 @@ databaseChangeLog:
             columns:
               - column:
                   name: score
+  - changeSet:
+      id: 3-unique-username
+      author: dominic510
+      comment: Pro Username nur noch eine Zeile. Bestehende Duplikate werden entfernt, der jüngste Eintrag bleibt.
+      changes:
+        - sql:
+            sql: >
+              DELETE FROM score
+              WHERE id NOT IN (SELECT MAX(id) FROM score GROUP BY username)
+        - createIndex:
+            tableName: score
+            indexName: uq_score_username
+            unique: true
+            columns:
+              - column:
+                  name: username
