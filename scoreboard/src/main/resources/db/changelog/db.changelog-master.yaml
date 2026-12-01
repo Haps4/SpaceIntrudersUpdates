@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1-create-score-table
+      author: dominic510
+      changes:
+        - createTable:
+            tableName: score
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: score
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 2-index-score
+      author: dominic510
+      changes:
+        - createIndex:
+            tableName: score
+            indexName: idx_score_score
+            columns:
+              - column:
+                  name: score
