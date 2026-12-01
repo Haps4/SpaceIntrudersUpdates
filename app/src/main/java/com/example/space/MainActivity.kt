@@ -1,10 +1,13 @@
 package com.example.space
 
 import android.os.Bundle
+import android.util.DisplayMetrics
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.collection.mutableFloatListOf
+import androidx.compose.animation.Animatable
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -16,17 +19,19 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,12 +58,15 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
@@ -76,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
+
 // Der Text ist versetzt nach rechts (Fehler), Er soll unter dem Mauszeiger sich bewegen(dierekt)->fertig
 // es wäre gut wenn es einen bereich gibt wo das raumschiff sich nicht hin bewegen darf
 // damit es nicht am Bildschirmrand verschwindet ->fertig->Begrenzung wurde hinzugefügt
@@ -85,14 +95,16 @@ class GameViewModel : ViewModel() {
 
 
     // Global
-    var shieldisLow by mutableStateOf(false)
+   val shieldisLow: Boolean get() = spaceShuttleHeatlh <= 4
+    // shieldisLow berechnet bei jeden Zugriff neu automatisch ,an hand der aktuelle anzahl der Leben von SPaceshutlle,
+    // anstatt es manuel in decreaseHeatlhj() zu tun da es bei der mehtode zu komplikationen führen konnte
     var enemyMovementLoop: Job? = null
     var enemyShootLoop: Job? = null
     var spaceShuttleShootLoop: Job? = null
     var isGameOver by mutableStateOf(false)
     var isGameWon by mutableStateOf(false)
-    var maxHeight by mutableStateOf(0)
-    var maxWidth by mutableStateOf(0)
+    var maxHeight by mutableFloatStateOf(0f)
+    var maxWidth by mutableFloatStateOf(0f)
     var isPaused by mutableStateOf(false)
     var scorePoints by mutableStateOf(0)
 
@@ -166,20 +178,19 @@ class GameViewModel : ViewModel() {
 
 
 @Composable
-fun GetScreenDimensionsInPixels(): Pair<Int, Int> {
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current.density
+fun GetScreenDimensionsInPixels(): Pair<Float, Float> {
+    val context = LocalContext.current
+    val displayMetrics = context.resources.displayMetrics
 
-    // Dimensions in dp
-    val widthDp = configuration.screenWidthDp
-    val heightDp = configuration.screenHeightDp
+    // Width and height of screen
+    val width = displayMetrics.widthPixels.toFloat()
+    val height = displayMetrics.heightPixels.toFloat()
 
-    // Convert dp to pixels
-    val widthPx = widthDp * density
-    val heightPx = heightDp * density
+    // Device density
+    val density = displayMetrics.density
 
     // Use widthPx and heightPx for pixel-based logic
-    return Pair(widthPx.toInt(), heightPx.toInt())
+    return Pair(width, height)
 }
 
 
@@ -330,6 +341,7 @@ class MainActivity : ComponentActivity() {
                     val zahl = screenB.imgRes
 
                     StartApp(imgResForSpaceSuttle = zahl)
+
                 }
             }
         }
@@ -350,25 +362,50 @@ data class ScreenB(
 
 val spacing = 100f
 fun GameViewModel.startEnemy(anzahlProReihe: Int, speedMovement: Float, shootSpeed: Long) {
-    val gesamtBreite = (anzahlProReihe - 1) * spacing
+    val gesamtBreite = ((anzahlProReihe) * spacing)
     val startX = (maxWidth - gesamtBreite) / 2f
-    val startY = maxHeight * 0.15f
 
+    Log.d("debugGrosse", "startX ($startX) besteht aus: ( (MaxBreiteDesHandys: $maxWidth - GesamtBreite: $gesamtBreite )/2 ) ")
+    val startY = maxHeight * 0.15f
     val newEnemies = mutableListOf<Enemy>()
+
     repeat(5) { reihe ->
         repeat(anzahlProReihe) { spalte ->
             newEnemies.add(
                 Enemy(
-                    categoryEnemy = if (reihe == 2) 2 else 1,
+                    categoryEnemy = 1,
                     posX = startX + spalte * spacing,
                     posY = startY + 150f * reihe,
                     enemiesSpeedMovement = speedMovement,
                     enenmyShootSpeed = shootSpeed
                 )
             )
+
         }
     }
-    enemies.addAll(newEnemies)
+
+
+
+
+
+//welle 1-3, 5-3 heilung; danach 1-3 heilung
+    val heilMenge = when (currentWave) {
+        1, 2, 3 -> (3..5).random()
+        else -> (1..3).random()
+    }
+    Log.d("debugHeilung", " die Heilung ist: $heilMenge bei wave: $currentWave")
+
+    //position aus zufäliger reihe und spalte machen
+    val minTier2Enemy = 5
+    val gemischt = newEnemies.shuffled().mapIndexed { i, e ->
+        when {
+            i < minTier2Enemy -> e.copy(categoryEnemy = 2)
+            i < minTier2Enemy + heilMenge -> e.copy(categoryEnemy = 3)
+            else -> e
+        }
+    }
+
+    enemies.addAll(gemischt)
     hasFirstWaveSpawned = true
     Log.d("debug", "enemies sind fertig es sind grade ${enemies.count()} elemente in der liste")
 }
@@ -393,7 +430,7 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
 
     LaunchedEffect(Unit) {
         vm.maxHeight = height
-        vm.maxWidth = width - vm.spaceSuttleWidth
+        vm.maxWidth = width
         delay(16L)
 
         if (vm.enemies.isEmpty()) {
@@ -425,7 +462,8 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
                                     // außerhalb des Bildschirms enthalten (z.B. nie mehr 1150 bei maxWidth=1000).
                                     // Dadurch gibt es nur noch EINEN Wert, den alle Stellen im Code
                                     // (Rendering UND Kollisionsprüfung) gleich interpretieren.
-                                    vm.posXSpaceShuttle =change.position.x.coerceIn(0f, vm.maxWidth.toFloat())
+                                    vm.posXSpaceShuttle =
+                                        change.position.x.coerceIn(0f, vm.maxWidth.toFloat())
                                 }
                             }
                         }
@@ -436,12 +474,20 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
 
         //Texte die Information relevant zum Spieler anzeigen
         //Lebenanzeige
+
+        val hpTextValue = remember { getScreenSizeInPercent(5, context).first }
+        val scoreTextValue = remember { getScreenSizeInPercent(8, context).first }
+        val waveTextValue = remember { getScreenSizeInPercent(11, context).first }
+        val fontsizeForText = 20.sp
+
+
+        //LebensAnzeige
         Text(
             modifier = Modifier
                 .zIndex(5f)
-                .absoluteOffset(10.dp, getScreenSizeInPercent(5, context).first.toDp()),
+                .offset { IntOffset(50, hpTextValue) },
             text = "HP: ${vm.spaceShuttleHeatlh}",
-            fontSize = 30.sp,
+            fontSize = fontsizeForText,
             color = GoodGreen
         )
 
@@ -449,9 +495,42 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
         Text(
             modifier = Modifier
                 .zIndex(5f)
-                .absoluteOffset(10.dp, getScreenSizeInPercent(10, context).first.toDp()),
+                .offset { IntOffset(50, scoreTextValue) },
             text = "Score: ${vm.scorePoints}",
-            fontSize = 30.sp,
+            fontSize = fontsizeForText,
+            color = GoodGreen,
+        )
+
+        //WaveAnzeige
+        Text(
+            modifier = Modifier
+                .zIndex(5f)
+                .offset { IntOffset(50, waveTextValue) },
+
+            text = buildAnnotatedString {
+                appendInlineContent("photoIcon", "photoIcon")
+                append(vm.currentWave.toString())
+            },
+            inlineContent = mapOf(
+                Pair(
+                    "photoIcon", InlineTextContent(
+                        Placeholder(
+                            width = 1.7.em,
+                            height = 23.sp,
+                            placeholderVerticalAlign = PlaceholderVerticalAlign.TextTop
+                        )
+                    ) {
+                        Image(
+                            painterResource(R.drawable.enemy1), "currentwave",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 10.dp),
+                            alignment = Alignment.Center,
+                            contentScale = ContentScale.FillWidth
+                        )
+                    }
+                )),
+            fontSize = fontsizeForText,
             color = GoodGreen,
         )
 
@@ -468,10 +547,10 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
 
 //GIbt es eine Möglichkeiet von einen Vlt DIe Frabe zu verändern also das man zb den blauton rausfiltert?->fertig
 
-//ColormatrixInfo +Animation ------------------------------------------------------------------------
+//ColormatrixInfo +Animation  von colorChangerShield   ------------------------------------------------------------------------
         val transparentMatrix = floatArrayOf(
             1f, 0f, 0f, 0f, 0f, // Rot
-            0f, 1f, 0f, 0f, 0f, // Grün (aus)
+            0f, 1f, 0f, 0f, 0f, // Grün (an)
             0f, 0f, 1f, 0f, 0f, // Blau
             0f, 0f, 0f, 1f, 0f  // Alpha
         )
@@ -493,12 +572,15 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
                 lerp(transparentMatrix[index], shieldIsLowMatrix[index], progress) as Float
             }
         }
+
+
 //Animation Ende----------------------------------------------------------------------------------------------
 
+        val shieldY = remember { getScreenSizeInPercent(65, context).first }
         Image(
             modifier = Modifier
                 .zIndex(6f)
-                .absoluteOffset(0.dp, getScreenSizeInPercent(65, context).first.toDp())
+                .offset { IntOffset(0, shieldY) }
                 .drawWithContent {
                     clipRect(right = size.width * animatedFraction) {
                         this@drawWithContent.drawContent()
@@ -507,7 +589,6 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
             painter = painterResource(R.drawable.schildschutz),
             contentDescription = null,
             colorFilter = ColorFilter.colorMatrix(ColorMatrix(colorChangerForShield))
-
         )
 
 
@@ -515,7 +596,7 @@ fun StartApp(vm: GameViewModel = viewModel(), imgResForSpaceSuttle: Int) {
 
 
         if (vm.isGameOver) {
-//Animationen Code hier WICHTIG das es hier ist NICHT wegtun ----------------------------------------------------------
+//Animationen Code hier WICHTIG das es hier ist NICHT weg tun ----------------------------------------------------------
 // Das hier sind nur Animation Code
             val infiniteTransition = rememberInfiniteTransition(label = "winText")
             val colorChangerGameOver by infiniteTransition.animateColor(

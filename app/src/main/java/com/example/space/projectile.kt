@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +42,7 @@ fun projectileRender(vm: GameViewModel){
             Image(
                 modifier = Modifier
                     .size(p.width.toDp(), p.height.toDp())
-                    .absoluteOffset {
+                    .offset{
                         IntOffset(p.posX.toInt(), p.posY.toInt())
                     },
                 painter = painterResource(R.drawable.geschoss),

@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.scale
 import com.google.protobuf.copy
 
 fun Int.toDp(): Dp=(this/ Resources.getSystem().displayMetrics.density).dp
@@ -32,8 +33,8 @@ data class Enemy(
     val enemiesSpeedMovement:Float=2500f,
     val enenmyShootSpeed:Long=30,
     val categoryEnemy:Int,
-    val width: Int=70,
-    val height: Int=70,
+    val width: Int=90,
+    val height: Int=90,
     val posX: Float = 0f,
     val posY: Float = 0f,
     var hitboxColor: Color=Color.Red,
@@ -43,12 +44,20 @@ data class Enemy(
         1 -> R.drawable.enemy1
         12->R.drawable.enemy1frame2
         2 -> R.drawable.enemy2
+        3->R.drawable.enemyhelathupv2
         else -> R.drawable.enemy1 // fallback
     }
     val scoreWert:Int= when (categoryEnemy) {
         1 -> 50
         2 -> 80
+        3->0
         else -> 50 // fallback
+    }
+
+    val scaleAdjusterEnemy: Float = when (categoryEnemy){
+        2->1.4f
+        3->1.5f
+        else->1f
     }
 }
 
@@ -63,7 +72,7 @@ fun enemyWaveRender(vm: GameViewModel) {
                 Box(
                     modifier = Modifier
                         .size(e.width.toDp(), e.height.toDp())
-                        .absoluteOffset {
+                        .offset {
                             IntOffset(e.posX.toInt(), e.posY.toInt())
                         }
                 ) {
@@ -71,7 +80,9 @@ fun enemyWaveRender(vm: GameViewModel) {
                     Image(
                         painter = painterResource(e.imgRes),
                         contentDescription = null,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scale(e.scaleAdjusterEnemy)
                     )
 
                 }
@@ -97,7 +108,7 @@ fun GameViewModel.moveEnemies() {
             delay(currentenemiesSpeedMovement.toLong())
             waitIfPaused()
 
-            val reachedRight = enemies.any { it.posX >= maxWidth - 70 }//rechter Bildschirmrand
+            val reachedRight = enemies.any { it.posX >= maxWidth-it.width*2 }//rechter Bildschirmrand
             val reachedLeft = enemies.any { it.posX <= it.width }//linker Bildschirmrand
 
             //When ist das Kotlin switch wie bei c# , es kann aber auch if/else ketten ersetzen wie hier in den beispiel
@@ -130,7 +141,7 @@ fun GameViewModel.horizontalMovement(directions:Int) {
     val toogleHelperNumber =enemyAnimationPictureToogleHelper()
 
     val updated = enemies.map { e ->
-        val newCategory = if (e.categoryEnemy == 2) e.categoryEnemy else toogleHelperNumber
+        val newCategory = if (e.categoryEnemy == 2||e.categoryEnemy==3) e.categoryEnemy else toogleHelperNumber
 
         when (directions) {
             -1 -> e.copy(posX = e.posX - e.width, categoryEnemy = newCategory)
@@ -185,14 +196,21 @@ fun GameViewModel.enemyWasHit(): Boolean {
             if (e.isAlive && projectileRect.intersect(enemyRect)) {
 
                 hit = true
-                e.isAlive=false
+                e.isAlive = false
                 isPaused = true
 
-                addScore(e.scoreWert)
                 Log.d(
                     "debug3",
-                    "Treffer! Projektil(X:${p.posX} Y:${p.posY}) hat Enemy[$index] bei (X:${e.posX} Y:${e.posY}) getroffen"
+                    "Treffer! Projektil(X:${p.posX} Y:${p.posY})" +
+                            "hat Enemy [$index] bei (X:${e.posX} Y:${e.posY}) getroffen. " +
+                            "Es Hat die Kategorie ${e.categoryEnemy}"
                 )
+                //Es wird mesiten immer zuerst der ausnahmefall überprüft
+                if (e.categoryEnemy == 3) {
+                    increaseHealthPoints()
+                } else {
+                    addScore(e.scoreWert) //addScore() erst hier damit die heilung !keine! Punkte gibt
+                }
 
             }
         }

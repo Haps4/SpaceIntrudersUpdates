@@ -3,6 +3,7 @@ package com.example.space
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,7 +29,7 @@ fun spaceShuttleRender(vm: GameViewModel,farbe:Int) {
     Image(
         modifier = Modifier
             .size(vm.spaceSuttleWidth.toDp(), vm.spaceSuttleHeight.toDp())
-            .absoluteOffset {
+            .offset {
                 IntOffset(
                     vm.posXSpaceShuttle.toInt(),
                     vm.posYSpaceShuttle.toInt()

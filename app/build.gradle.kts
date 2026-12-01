@@ -44,6 +44,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.ui.graphics)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1")
     implementation(libs.protobuf.kotlin.lite)
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:")
